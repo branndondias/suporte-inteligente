@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Documento {
+  id         String          @id @default(uuid()) @db.Uuid
+  nome       String
+  tipoMime   String
+  status     StatusDocumento @default(PENDENTE)
+  criadoEm   DateTime        @default(now())
+  alteradoEm DateTime        @updatedAt
+
+  trechos TrechoDocumento[]
+}
+
+model TrechoDocumento {
+  id          String   @id @default(uuid()) @db.Uuid
+  conteudo    String   @db.Text
+  indice      Int
+  documentoId String   @db.Uuid
+  criadoEm    DateTime @default(now())
+
+  documento Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@unique([documentoId, indice])
+  @@index([documentoId])
+}
+
+model Conversa {
+  id         String   @id @default(uuid()) @db.Uuid
+  criadoEm   DateTime @default(now())
+  alteradoEm DateTime @updatedAt
+
+  mensagens Mensagem[]
+}
+
+model Mensagem {
+  id         String         @id @default(uuid()) @db.Uuid
+  conteudo   String         @db.Text
+  perfil     PerfilMensagem
+  conversaId String         @db.Uuid
+  criadoEm   DateTime       @default(now())
+
+  conversa Conversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
+
+  @@index([conversaId, criadoEm])
+}
+
+enum StatusDocumento {
+  PENDENTE
+  PROCESSANDO
+  CONCLUIDO
+  FALHOU
+}
+
+enum PerfilMensagem {
+  USUARIO
+  ASSISTENTE
+}
