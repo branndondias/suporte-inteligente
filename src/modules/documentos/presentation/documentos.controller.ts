@@ -1,12 +1,19 @@
 import 'multer';
-import { Controller, FileTypeValidator, InternalServerErrorException, MaxFileSizeValidator, ParseFilePipe, Post, UnprocessableEntityException, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+    Controller, FileTypeValidator, MaxFileSizeValidator, ParseFilePipe, Post,
+    UploadedFile, UseInterceptors
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { PDFParse } from 'pdf-parse';
 import { ApiBody, ApiConsumes, ApiOperation } from '@nestjs/swagger';
+import { ProcessaDocumentoUseCase } from '../app/processa-documento.use-case.js';
 
 
 @Controller('documentos')
 export class DocumentosController {
+
+    constructor(
+        private readonly extraiTexto: ProcessaDocumentoUseCase
+    ) { }
 
     @Post('extrair-texto')
     @UseInterceptors(FileInterceptor('arquivo'))
@@ -33,28 +40,7 @@ export class DocumentosController {
             ]
         })) arquivo: Express.Multer.File
     ) {
-        const pdf = new PDFParse({ data: arquivo.buffer });
-        try {
-            const resultado = await pdf.getText();
-
-            if (!resultado.text.trim()) {
-                throw new UnprocessableEntityException(
-                    'O PDF não possui texto extraível'
-                );
-            }
-
-            return {
-                nomeArquivo: arquivo.originalname,
-                paginas: resultado.total,
-                texto: resultado.text
-            }
-        } catch (error) {
-            console.error(error)
-            throw new InternalServerErrorException('Não foi possível extrair arquivo')
-        } finally {
-            await pdf.destroy()
-        }
-
+        return await this.extraiTexto.executar(arquivo);
     }
 
 
